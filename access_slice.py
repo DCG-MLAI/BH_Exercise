@@ -50,9 +50,6 @@ def seed_database(db_path: str = DEFAULT_DB_PATH) -> sqlite3.Connection:
         )
     """)
 
-
-    # 15 synthetic records across County 56 (Ventura) and County 19 (LA)
-    # Includes 12 ENGAGED_CONSENTED rows in County 56 to demonstrate k >= 11 small-cell threshold
     raw_rows = [
         ("ENC-001", "56", "2026-11-01", "ENGAGED_CONSENTED", "ACTIVE", "CL-1001", "Alice Vance", "F32.9", 1, "SUD outpatient intake completed"),
         ("ENC-002", "56", "2026-11-02", "ENGAGED_CONSENTED", "ACTIVE", "CL-1002", "Brian Soto", "F41.1", 0, "General anxiety follow-up"),
@@ -71,8 +68,7 @@ def seed_database(db_path: str = DEFAULT_DB_PATH) -> sqlite3.Connection:
         ("ENC-015", "56", "2026-11-15", "ENGAGED_CONSENTED", "ACTIVE", "CL-1013", "Owen Cruz", "F43.20", 0, "Case management"),
     ]
 
-
-for row in raw_rows:
+    for row in raw_rows:
         enc_id, county, s_date, outcome, consent, cid, cname, dx, sud_flag, note = row
         cur.execute(
             "INSERT INTO bht_encounters VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
