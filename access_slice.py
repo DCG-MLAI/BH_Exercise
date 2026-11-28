@@ -52,8 +52,8 @@ def print_table(rows: list[dict], max_rows: int | None = None, indent: str = "  
         print(f"{indent}... ({len(rows) - max_rows} more rows)")
 
 
-# Initializes an in-memory SQLite database (:memory:), builds the bht_encounters table, and inserts 15 synthetic behavioral health records spanning Ventura County (56) and Los Angeles County (19), calling tokenize_pii on each client_id during insertion.
-# Provides a lightweight, self-contained synthetic Silver dataset covering active consent, revoked consent, missing consent, and failed outreach scenarios.
+# Initializes or resets the persistent SQLite database (bht_demo.db by default), builds the bht_encounters table, and inserts 15 synthetic behavioral health records spanning Ventura County (56) and Los Angeles County (19), calling tokenize_pii on each client_id during insertion.
+# Provides a lightweight, persistent synthetic Silver dataset covering active consent, revoked consent, missing consent, and failed outreach scenarios so state changes (such as toggling ENC-005 consent) persist across separate script executions.
 def seed_database(db_path: str = DEFAULT_DB_PATH) -> sqlite3.Connection:
     """Create and seed SQLite DB with synthetic BHT encounters (including write-time tokens)."""
     conn = sqlite3.connect(db_path)
