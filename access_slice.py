@@ -25,6 +25,32 @@ def load_configs():
         policies = yaml.safe_load(f)
     return schema, policies
 
+# prints results in a clean table format, with optional row limit and indentation for nested output. Useful for debugging and visualizing query results in the console.
+def print_table(rows: list[dict], max_rows: int | None = None, indent: str = "          "):
+    """Render a list of row dicts as an aligned ASCII table."""
+    if not rows:
+        print(f"{indent}(0 rows)")
+        return
+
+    display_rows = rows[:max_rows] if max_rows else rows
+    headers = list(display_rows[0].keys())
+    col_widths = {
+        h: max(len(str(h)), *(len(str(r.get(h, ""))) for r in display_rows))
+        for h in headers
+    }
+
+    header_line = " | ".join(str(h).ljust(col_widths[h]) for h in headers)
+    sep_line = "-+-".join("-" * col_widths[h] for h in headers)
+
+    print(f"{indent}{header_line}")
+    print(f"{indent}{sep_line}")
+    for r in display_rows:
+        row_line = " | ".join(str(r.get(h, "")).ljust(col_widths[h]) for h in headers)
+        print(f"{indent}{row_line}")
+
+    if max_rows and len(rows) > max_rows:
+        print(f"{indent}... ({len(rows) - max_rows} more rows)")
+
 
 # Initializes an in-memory SQLite database (:memory:), builds the bht_encounters table, and inserts 15 synthetic behavioral health records spanning Ventura County (56) and Los Angeles County (19), calling tokenize_pii on each client_id during insertion.
 # Provides a lightweight, self-contained synthetic Silver dataset covering active consent, revoked consent, missing consent, and failed outreach scenarios.
@@ -192,11 +218,8 @@ def run_access_request(conn: sqlite3.Connection, schema: dict, policies: dict, s
         rows = [dict(r) for r in cur.execute(f"SELECT * FROM {view_name};").fetchall()]
         row_count = len(rows)
 
-        print(f"ROWS    | Returned {row_count} governed record(s) from {view_name}:")
-        for r in rows[:4]:  # Print up to 4 sample rows for readability
-            print(f"          {r}")
-        if row_count > 4:
-            print(f"          ... ({row_count - 4} more rows)")
+        print(f"ROWS    | Returned {row_count} governed record(s) from {view_name}:\n")
+        print_table(rows, max_rows=4)
 
     audit_entry = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
