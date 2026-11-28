@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import yaml
 
 SALT = b"dhcs-bronze-ingestion-salt-2026"
+DEFAULT_DB_PATH = "bht_demo.db"
 
 # Generates a deterministic, 12-character salted HMAC-SHA256 surrogate token (tok_...) from a raw client identifier.
 # Simulates write-time tokenization during Bronze-to-Silver ingestion so downstream views can expose a linkable key (client_id_token) without computing cryptographic hashes at query time.
@@ -26,12 +27,13 @@ def load_configs():
 
 # Initializes an in-memory SQLite database (:memory:), builds the bht_encounters table, and inserts 15 synthetic behavioral health records spanning Ventura County (56) and Los Angeles County (19), calling tokenize_pii on each client_id during insertion.
 # Provides a lightweight, self-contained synthetic Silver dataset covering active consent, revoked consent, missing consent, and failed outreach scenarios.
-def seed_database() -> sqlite3.Connection:
-    """Create in-memory SQLite DB with synthetic BHT encounters (including write-time tokens)."""
-    conn = sqlite3.connect(":memory:")
+def seed_database(db_path: str = DEFAULT_DB_PATH) -> sqlite3.Connection:
+    """Create and seed SQLite DB with synthetic BHT encounters (including write-time tokens)."""
+    conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
 
+    cur.execute("DROP TABLE IF EXISTS bht_encounters;")
     cur.execute("""
         CREATE TABLE bht_encounters (
             encounter_id TEXT PRIMARY KEY,
@@ -70,7 +72,7 @@ def seed_database() -> sqlite3.Connection:
     ]
 
 
-    for row in raw_rows:
+for row in raw_rows:
         enc_id, county, s_date, outcome, consent, cid, cname, dx, sud_flag, note = row
         cur.execute(
             "INSERT INTO bht_encounters VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
