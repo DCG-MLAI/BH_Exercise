@@ -78,6 +78,16 @@ def seed_database(db_path: str = DEFAULT_DB_PATH) -> sqlite3.Connection:
     return conn
 
 
+# establishes connection
+def get_connection(db_path: str = DEFAULT_DB_PATH, reset: bool = False) -> sqlite3.Connection:
+    """Connect to existing persistent DB, or seed it if missing/reset requested."""
+    if reset or not os.path.exists(db_path):
+        return seed_database(db_path)
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
 # Validates an incoming consumer session dictionary against zero_trust_defaults and persona rules—checking that the persona exists, MFA is verified, HIPAA training is current, the declared purpose is in allowed_purposes, and a signed DUA is present if required.
 # Acts as the fail-closed policy decision point (PDP); if any check fails, it immediately returns False along with a specific denial reason before any SQL is generated.
 def evaluate_zero_trust(session: dict, policies: dict) -> tuple[bool, str, dict | None]:
