@@ -1,0 +1,49 @@
+zero_trust_defaults:
+  fail_closed: true
+  require_mfa: true
+  require_hipaa_training: true
+  min_small_cell_threshold: 11
+
+personas:
+  care_coordinator:
+    description: Cross-county multidisciplinary care coordinator
+    allowed_purposes:
+      - CARE_COORDINATION
+    require_dua: false
+    jurisdiction_scope: STATEWIDE
+    consent_policy: ACTIVE_ONLY
+    part2_role_cleared: true
+    column_rules:
+      INTERNAL: CLEAR
+      PII: CLEAR
+      PHI: CLEAR
+      42_CFR_PART_2: CLEAR
+
+  county_outreach_ops:
+    description: County behavioral health operations & Prop 1 billing analyst
+    allowed_purposes:
+      - COUNTY_OPERATIONS
+    require_dua: false
+    jurisdiction_scope: HOME_COUNTY_ONLY
+    consent_policy: ALL_OUTCOMES
+    part2_role_cleared: false
+    column_rules:
+      INTERNAL: CLEAR
+      PII: TOKENIZE
+      PHI: SUPPRESS
+      42_CFR_PART_2: SUPPRESS
+
+  program_oversight_analyst:
+    description: State DHCS analyst evaluating holistic outreach & Prop 1 equity
+    allowed_purposes:
+      - PROGRAM_OVERSIGHT
+    require_dua: true
+    jurisdiction_scope: STATEWIDE
+    consent_policy: ALL_OUTCOMES
+    part2_role_cleared: false
+    aggregation_mode: AGGREGATE_ONLY
+    column_rules:
+      INTERNAL: CLEAR
+      PII: STRIP
+      PHI: STRIP
+      42_CFR_PART_2: STRIP

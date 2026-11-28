@@ -1,0 +1,61 @@
+dataset:
+  name: bht_encounters
+  domain: behavioral_health_transformation
+  description: Prop 1 / BHSA behavioral health and outreach encounter records
+
+columns:
+  - name: encounter_id
+    type: STRING
+    classification: INTERNAL
+    description: Unique encounter identifier
+
+  - name: county_code
+    type: STRING
+    classification: INTERNAL
+    description: California 2-digit county FIPS/DHCS code (e.g., 56 = Ventura, 19 = LA)
+
+  - name: service_date
+    type: DATE
+    classification: INTERNAL
+    description: Date of outreach or clinical encounter
+
+  - name: outreach_outcome
+    type: STRING
+    classification: INTERNAL
+    description: ENGAGED_CONSENTED | ENGAGED_NO_CONSENT | FAILED_OUTREACH
+
+  - name: consent_status
+    type: STRING
+    classification: INTERNAL
+    description: ACTIVE | NONE | REVOKED (patient-level 42 CFR Part 2 consent state)
+
+  - name: client_id
+    type: STRING
+    classification: PII
+    token_column: client_id_token
+    description: Direct client identifier; pre-tokenized at Bronze->Silver ingestion
+
+  - name: client_id_token
+    type: STRING
+    classification: INTERNAL
+    description: Deterministic salted HMAC-SHA256 surrogate key computed at write time
+
+  - name: client_name
+    type: STRING
+    classification: PII
+    description: Full legal name of client
+
+  - name: diagnosis_icd10
+    type: STRING
+    classification: PHI
+    description: Primary behavioral health ICD-10 diagnosis code
+
+  - name: sud_treatment_flag
+    type: INTEGER
+    classification: 42_CFR_PART_2
+    description: 1 if encounter involves Substance Use Disorder service, else 0
+
+  - name: sud_clinical_note
+    type: STRING
+    classification: 42_CFR_PART_2
+    description: Protected SUD clinical summary governed by 42 CFR Part 2
