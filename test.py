@@ -45,19 +45,59 @@ def run_all_tests():
             "hipaa_trained": True,
             "dua_signed": False,
         },
+        {
+                "user_id": "u_clinician_recheck",
+                "persona": "care_coordinator",
+                "purpose": "CARE_COORDINATION",
+                "county_code": "56",
+                "mfa_verified": True,
+                "hipaa_trained": True,
+                "dua_signed": True,
+        },
+        {
+                "user_id": "u_la_ops",
+                "persona": "county_outreach_ops",
+                "purpose": "COUNTY_OPERATIONS",
+                "county_code": "19",
+                "mfa_verified": True,
+                "hipaa_trained": True,
+                "dua_signed": True,
+        },
+    
     ]
 
     for s in baseline_sessions:
         a.run_access_request(conn, schema_cfg, policy_cfg, s, audit_path)
 
+
     print("\n=== PART 2: AD-HOC SCENARIO 1 (ENC-005 CONSENT VISIBILITY CHECK) ===")
+    clinician_recheck_session = {
+        "user_id": "u_clinician_recheck",
+        "persona": "care_coordinator",
+        "purpose": "CARE_COORDINATION",
+        "county_code": "56",
+        "mfa_verified": True,
+        "hipaa_trained": True,
+    }
+    a.run_access_request(conn, schema_cfg, policy_cfg, clinician_recheck_session, audit_path)
+
     raw_status = conn.execute(
         "SELECT consent_status FROM bht_encounters WHERE encounter_id = 'ENC-005'"
     ).fetchone()[0]
     in_clinician_view = conn.execute(
-        "SELECT COUNT(*) FROM vw_u_clinician_01_care_coordinator WHERE encounter_id = 'ENC-005'"
+        "SELECT COUNT(*) FROM vw_u_clinician_recheck_care_coordinator WHERE encounter_id = 'ENC-005'"
     ).fetchone()[0]
-    print(f"DB consent_status for ENC-005: {raw_status} | Visible in care_coordinator view: {in_clinician_view}")
+    print()
+    a.print_table(
+        [
+            {
+                "encounter_id": "ENC-005",
+                "db_consent_status": raw_status,
+                "visible_in_care_coordinator_view": in_clinician_view,
+            }
+        ],
+        indent="",
+    )
 
     print("\n=== PART 3: AD-HOC SCENARIO 2 (LA COUNTY 19 ISOLATION & TOKENIZATION) ===")
     la_session = {
@@ -90,6 +130,9 @@ def run_all_tests():
     """).fetchall()
     for row in program_success:
         print(f"Program-Wide Success Rollup (Governed): {dict(row)}")
+
+
+
 
     conn.close()
     print("\n" + "=" * 72)

@@ -136,6 +136,7 @@ def evaluate_zero_trust(session: dict, policies: dict) -> tuple[bool, str, dict 
 
     return True, "GRANT: Zero-Trust posture and purpose verified", persona_cfg
 
+
 # Dynamically constructs a CREATE VIEW SQL DDL statement by combining column classifications from schema_catalog.yaml with the authorized persona's rules—applying CLEAR, TOKENIZE (client_id_token AS client_id), SUPPRESS (NULL AS <col>), or STRIP (omission), appending WHERE filters for jurisdiction (county_code) and consent (consent_status = 'ACTIVE'), or switching to a GROUP BY ... HAVING COUNT(*) >= 11 aggregate query when aggregation_mode is AGGREGATE_ONLY.
 # Serves as the engine-portable policy compiler, translating declarative YAML rules into least-privilege SQL projections.
 def compile_view_sql(view_name: str, schema: dict, persona_cfg: dict, session: dict, min_cell: int) -> str:
@@ -206,7 +207,7 @@ def run_access_request(conn: sqlite3.Connection, schema: dict, policies: dict, s
     row_count = 0
 
     print("\n" + "=" * 72)
-    print(f"REQUEST | User: {session['user_id']} | Persona: {session['persona']} | Purpose: {session['purpose']}")
+    print(f"REQUEST | User: {session['user_id']} | Persona: {session['persona']} | Purpose: {session['purpose']} | CountyCode: {session['county_code']}")
     print(f"DECISION| {reason}")
 
     if granted and persona_cfg:
@@ -219,7 +220,7 @@ def run_access_request(conn: sqlite3.Connection, schema: dict, policies: dict, s
         row_count = len(rows)
 
         print(f"ROWS    | Returned {row_count} governed record(s) from {view_name}:\n")
-        print_table(rows, max_rows=4)
+        print_table(rows, max_rows=5)
 
     audit_entry = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
