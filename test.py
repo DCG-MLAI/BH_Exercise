@@ -79,6 +79,14 @@ def run_all_tests():
             "mfa_verified": True,
             "hipaa_trained": True,
         },
+        {
+            "user_id": "u_sqli_attacker",
+            "persona": "county_outreach_ops",
+            "purpose": "COUNTY_OPERATIONS",
+            "county_code": "56' OR '1'='1",
+            "mfa_verified": True,
+            "hipaa_trained": True,
+        },
     
     ]
 

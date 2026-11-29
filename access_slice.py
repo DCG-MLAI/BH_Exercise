@@ -5,7 +5,9 @@ import os
 import sqlite3
 from datetime import datetime, timezone
 import yaml
+import re
 
+VALID_COUNTY_PATTERN = re.compile(r"^(ALL|[0-9]{2})$")
 SALT = b"dhcs-bronze-ingestion-salt-2026"
 DEFAULT_DB_PATH = "bht_demo.db"
 
@@ -122,7 +124,6 @@ def evaluate_zero_trust(session: dict, policies: dict) -> tuple[bool, str, dict 
     defaults = policies["zero_trust_defaults"]
     persona_name = session.get("persona")
     persona_cfg = policies["personas"].get(persona_name)
-
     if not persona_cfg:
         return False, f"DENY: Unknown persona '{persona_name}'", None
     if defaults["require_mfa"] and not session.get("mfa_verified", False):
@@ -134,8 +135,13 @@ def evaluate_zero_trust(session: dict, policies: dict) -> tuple[bool, str, dict 
     if persona_cfg.get("require_dua", False) and not session.get("dua_signed", False):
         return False, f"DENY: Signed Data Use Agreement (DUA) required for {persona_name}", None
 
-    return True, "GRANT: Zero-Trust posture and purpose verified", persona_cfg
+    county = str(session.get("county_code", ""))
+    if not VALID_COUNTY_PATTERN.match(county):
+        return False, f"DENY: Invalid county_code format '{county}'", None
+    if persona_cfg["jurisdiction_scope"] == "HOME_COUNTY_ONLY" and county == "ALL":
+        return False, f"DENY: Persona {persona_name} cannot request county_code 'ALL'", None
 
+    return True, "GRANT: Zero-Trust posture and purpose verified", persona_cfg
 
 # Dynamically constructs a CREATE VIEW SQL DDL statement by combining column classifications from schema_catalog.yaml with the authorized persona's rules—applying CLEAR, TOKENIZE (client_id_token AS client_id), SUPPRESS (NULL AS <col>), or STRIP (omission), appending WHERE filters for jurisdiction (county_code) and consent (consent_status = 'ACTIVE'), or switching to a GROUP BY ... HAVING COUNT(*) >= 11 aggregate query when aggregation_mode is AGGREGATE_ONLY.
 # Serves as the engine-portable policy compiler, translating declarative YAML rules into least-privilege SQL projections.
@@ -144,9 +150,11 @@ def compile_view_sql(view_name: str, schema: dict, persona_cfg: dict, session: d
     table_name = schema["dataset"]["name"]
     where_clauses = []
 
-    # 1. Jurisdictional row filter
+    # 1. Jurisdictional row filter (strictly validated before DDL interpolation)
     if persona_cfg["jurisdiction_scope"] == "HOME_COUNTY_ONLY":
-        county = session.get("county_code", "NONE")
+        county = str(session.get("county_code", ""))
+        if not re.fullmatch(r"[0-9]{2}", county):
+            raise ValueError(f"Unsafe county_code rejected by SQL compiler: {county!r}")
         where_clauses.append(f"county_code = '{county}'")
 
     # 2. Record-level statutory consent filter (bypassed only for 42 CFR § 2.51 medical emergency)

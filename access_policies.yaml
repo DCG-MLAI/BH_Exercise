@@ -9,6 +9,7 @@ personas:
     description: Cross-county multidisciplinary care coordinator
     allowed_purposes:
       - CARE_COORDINATION
+      - EMERGENCY_BREAK_GLASS
     require_dua: false
     jurisdiction_scope: STATEWIDE
     consent_policy: ACTIVE_ONLY
