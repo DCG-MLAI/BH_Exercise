@@ -1,19 +1,17 @@
 zero_trust_defaults:
-  fail_closed: true
   require_mfa: true
   require_hipaa_training: true
   min_small_cell_threshold: 11
 
 personas:
   care_coordinator:
-    description: Cross-county multidisciplinary care coordinator
+    description: "Direct clinical care coordinator managing consented client treatment"
     allowed_purposes:
       - CARE_COORDINATION
       - EMERGENCY_BREAK_GLASS
-    require_dua: false
-    jurisdiction_scope: STATEWIDE
+    jurisdiction_scope: ALL_COUNTIES
     consent_policy: ACTIVE_ONLY
-    part2_role_cleared: true
+    require_dua: false
     column_rules:
       INTERNAL: CLEAR
       PII: CLEAR
@@ -21,13 +19,12 @@ personas:
       42_CFR_PART_2: CLEAR
 
   county_outreach_ops:
-    description: County behavioral health operations & Prop 1 billing analyst
+    description: "County behavioral health operations analyst tracking local outreach outcomes"
     allowed_purposes:
       - COUNTY_OPERATIONS
-    require_dua: false
     jurisdiction_scope: HOME_COUNTY_ONLY
-    consent_policy: ALL_OUTCOMES
-    part2_role_cleared: false
+    consent_policy: ALL
+    require_dua: false
     column_rules:
       INTERNAL: CLEAR
       PII: TOKENIZE
@@ -35,13 +32,12 @@ personas:
       42_CFR_PART_2: SUPPRESS
 
   program_oversight_analyst:
-    description: State DHCS analyst evaluating holistic outreach & Prop 1 equity
+    description: "Statewide DHCS or external research analyst evaluating program rollups"
     allowed_purposes:
       - PROGRAM_OVERSIGHT
+    jurisdiction_scope: ALL_COUNTIES
+    consent_policy: ALL
     require_dua: true
-    jurisdiction_scope: STATEWIDE
-    consent_policy: ALL_OUTCOMES
-    part2_role_cleared: false
     aggregation_mode: AGGREGATE_ONLY
     column_rules:
       INTERNAL: CLEAR

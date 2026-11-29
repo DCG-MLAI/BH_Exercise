@@ -1,61 +1,55 @@
 dataset:
   name: bht_encounters
   domain: behavioral_health_transformation
-  description: Prop 1 / BHSA behavioral health and outreach encounter records
+  owner: dhcs_enterprise_data_platform
+  statutory_frameworks:
+    - HIPAA_PRIVACY_RULE
+    - 42_CFR_PART_2
+    - CALIFORNIA_SIMM_5310_C
 
 columns:
   - name: encounter_id
-    type: STRING
+    type: TEXT
     classification: INTERNAL
-    description: Unique encounter identifier
-
+    description: Unique behavioral health encounter identifier
   - name: county_code
-    type: STRING
+    type: TEXT
     classification: INTERNAL
-    description: California 2-digit county FIPS/DHCS code (e.g., 56 = Ventura, 19 = LA)
-
+    description: California 2-digit FIPS county code (e.g., 56 = Ventura, 19 = Los Angeles)
   - name: service_date
-    type: DATE
+    type: TEXT
     classification: INTERNAL
-    description: Date of outreach or clinical encounter
-
+    description: ISO-8601 date of outreach or clinical encounter
   - name: outreach_outcome
-    type: STRING
+    type: TEXT
     classification: INTERNAL
-    description: ENGAGED_CONSENTED | ENGAGED_NO_CONSENT | FAILED_OUTREACH
-
+    description: Engagement disposition (ENGAGED_CONSENTED, ENGAGED_NO_CONSENT, FAILED_OUTREACH)
   - name: consent_status
-    type: STRING
+    type: TEXT
     classification: INTERNAL
-    description: ACTIVE | NONE | REVOKED (patient-level 42 CFR Part 2 consent state)
-
+    description: Current 42 CFR Part 2 consent state (ACTIVE, REVOKED, NONE)
   - name: client_id
-    type: STRING
+    type: TEXT
     classification: PII
     token_column: client_id_token
-    description: Direct client identifier; pre-tokenized at Bronze->Silver ingestion
-
+    description: Source client identifier; replaced by salted HMAC surrogate when TOKENIZE is applied
   - name: client_id_token
-    type: STRING
+    type: TEXT
     classification: INTERNAL
-    description: Deterministic salted HMAC-SHA256 surrogate key computed at write time
-
+    description: Pre-computed write-time deterministic HMAC-SHA256 surrogate key
   - name: client_name
-    type: STRING
+    type: TEXT
     classification: PII
-    description: Full legal name of client
-
+    description: Client full legal name
   - name: diagnosis_icd10
-    type: STRING
+    type: TEXT
     classification: PHI
-    description: Primary behavioral health ICD-10 diagnosis code
-
+    description: Primary ICD-10 behavioral health or housing diagnosis code
   - name: sud_treatment_flag
     type: INTEGER
-    classification: 42_CFR_PART_2
-    description: 1 if encounter involves Substance Use Disorder service, else 0
-
+    classification: PHI
+    description: Indicator (1/0) for Substance Use Disorder (SUD) service episode
   - name: sud_clinical_note
-    type: STRING
+    type: TEXT
     classification: 42_CFR_PART_2
-    description: Protected SUD clinical summary governed by 42 CFR Part 2
+    description: Protected SUD clinical intake or revocation narrative
