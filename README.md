@@ -25,7 +25,10 @@
 ## One thing I am probably wrong about
 - **Assuming SQL views are the right enforcement boundary for every consumer:** Dynamic SQL views work cleanly for BI and SQL analysts, but in year three, ML pipelines, FHIR APIs, and care-coordination apps will likely need attribute-based access control (ABAC) enforced lower at the storage/catalog layer (e.g., Lake Formation LF-Tags / Iceberg row-level filters) plus differential privacy or synthetic cohorts for statewide analytics where static `k >= 11` suppression is vulnerable to differencing attacks across overlapping time windows.
 
-Folder Structure
+
+## APPENDIX
+
+## 0. Folder Structure
 BH_Exercise/
 ├── schema_catalog.yaml      # Dataset metadata & sensitivity tags (INTERNAL, PII, PHI, 42_CFR_PART_2)
 ├── access_policies.yaml     # Persona gates, allowed purposes, row predicates, column rules, k >= 11
@@ -36,11 +39,6 @@ BH_Exercise/
 ├── audit_log.jsonl          # Generated append-only decision and compiled DDL log
 ├── README.md                # One-page architectural brief (below)
 └── ai_transcript.md         # Unedited prompt/session transcript
-
-
-
-
-## APPENDIX
 
 ## 1. Purpose & Architectural Objective
 This repository demonstrates a declarative, Zero-Trust data governance engine designed for California Behavioral Health Transformation (Prop 1 / BHSA) encounter data. By separating data classification metadata (`schema_catalog.yaml`) from consumer access policies (`access_policies.yaml`), the compiler dynamically generates least-privilege SQL views and an immutable audit log without hardcoding column names or business logic.
