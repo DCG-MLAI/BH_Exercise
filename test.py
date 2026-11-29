@@ -1,15 +1,20 @@
 import access_slice as a
 
 
-# Resets audit_log.jsonl, loads the YAML catalog and ABAC policy definitions, connects to bht_demo.db, and executes eight consumer access scenarios through run_access_request.
-# Verifies end-to-end enforcement across clinical care coordination, county isolation (Ventura 56 vs. LA 19), small-cell suppression (k >= 11), missing DUA rejection, 42 CFR § 2.51 break-the-glass emergency access, and DDL SQL injection blocking.
 def run_all_tests():
-    """Execute end-to-end Zero-Trust ABAC verification scenarios and write audit_log.jsonl."""
+    """
+    Reset `audit_log.jsonl`, load YAML schema and policy configurations, connect to
+    `bht_demo.db`, and execute eight representative consumer access sessions through
+    `run_access_request`.
+
+    Demonstrates granted clinical care coordination, Ventura (56) vs. Los Angeles (19)
+    county isolation, statewide small-cell aggregation (k >= 11), missing DUA denial,
+    42 CFR § 2.51 emergency break-the-glass access, and DDL SQL injection rejection.
+    """
     audit_path = "audit_log.jsonl"
-    open(audit_path, "w", encoding="utf-8").close()  # Reset audit log for clean test run
+    open(audit_path, "w", encoding="utf-8").close()
 
     schema_cfg, policy_cfg = a.load_configs()
-    # Connect to persistent bht_demo.db (seeds automatically if it does not exist yet)
     conn = a.get_connection(reset=False)
 
     print("=== CORE PERSONA & ZERO-TRUST VERIFICATION SESSIONS ===")

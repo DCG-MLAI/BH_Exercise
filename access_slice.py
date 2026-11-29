@@ -12,17 +12,26 @@ DEFAULT_DB_PATH = "bht_demo.db"
 VALID_COUNTY_PATTERN = re.compile(r"^(ALL|[0-9]{2})$")
 
 
-# Generates a deterministic, 12-character salted HMAC-SHA256 surrogate token (tok_...) from a raw client identifier.
-# Simulates write-time tokenization during Bronze-to-Silver ingestion so downstream views can expose a linkable key (client_id_token) without computing cryptographic hashes at query time.
 def tokenize_pii(raw_value: str) -> str:
-    """Write-time deterministic HMAC-SHA256 surrogate token."""
+    """
+    Generate a deterministic, 12-character salted HMAC-SHA256 surrogate token (`tok_...`)
+    from a raw client identifier.
+
+    Simulates write-time tokenization during Bronze-to-Silver ingestion so downstream views
+    can expose a linkable key (`client_id_token`) for longitudinal cohort analysis without
+    exposing raw PII or computing cryptographic hashes at query time.
+    """
     return "tok_" + hmac.new(SALT, raw_value.encode("utf-8"), hashlib.sha256).hexdigest()[:12]
 
 
-# Opens schema_catalog.yaml and access_policies.yaml and parses them safely into native Python dictionaries using yaml.safe_load.
-# Decouples data classification metadata and governance rules from the Python engine so policies can be updated without modifying application code.
-def load_configs():
-    """Load declarative dataset catalog and ABAC policy definitions from YAML."""
+def load_configs() -> tuple[dict, dict]:
+    """
+    Open `schema_catalog.yaml` and `access_policies.yaml` and parse them into native
+    Python dictionaries using `yaml.safe_load`.
+
+    Decouples dataset sensitivity metadata from consumer ABAC policies so governance rules
+    can be updated via configuration without modifying application code.
+    """
     with open("schema_catalog.yaml", "r", encoding="utf-8") as f:
         schema = yaml.safe_load(f)
     with open("access_policies.yaml", "r", encoding="utf-8") as f:
@@ -30,10 +39,14 @@ def load_configs():
     return schema, policies
 
 
-# Formats and prints a list of row dictionaries as an aligned ASCII table with optional row limits and indentation.
-# Provides readable console visualization of governed query results across different persona views.
 def print_table(rows: list[dict], max_rows: int | None = None, indent: str = "          "):
-    """Render a list of row dicts as an aligned ASCII table."""
+    """
+    Format and print a list of row dictionaries as an aligned ASCII table with optional
+    row truncation and left indentation.
+
+    Provides readable console verification of governed query outputs across different
+    consumer personas.
+    """
     if not rows:
         print(f"{indent}(0 rows)")
         return
@@ -58,10 +71,16 @@ def print_table(rows: list[dict], max_rows: int | None = None, indent: str = "  
         print(f"{indent}... ({len(rows) - max_rows} more rows)")
 
 
-# Initializes or resets the persistent SQLite database (bht_demo.db by default), builds the bht_encounters table, and inserts 15 synthetic behavioral health records spanning Ventura County (56) and Los Angeles County (19), calling tokenize_pii on each client_id during insertion.
-# Provides a lightweight, persistent synthetic Silver dataset covering active consent, revoked consent, missing consent, and failed outreach scenarios so state changes (such as toggling ENC-005 consent) persist across separate script executions.
 def seed_database(db_path: str = DEFAULT_DB_PATH) -> sqlite3.Connection:
-    """Create and seed persistent SQLite DB with synthetic BHT encounters (including write-time tokens)."""
+    """
+    Create or reset the persistent SQLite database (`bht_demo.db`), build the
+    `bht_encounters` table, and insert 15 synthetic behavioral health records spanning
+    Ventura County (`56`) and Los Angeles County (`19`), calling `tokenize_pii` on each
+    `client_id` during insertion.
+
+    Provides a self-contained synthetic Silver dataset covering active consent, revoked
+    consent, missing consent, and failed outreach scenarios across separate runs.
+    """
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
@@ -111,10 +130,13 @@ def seed_database(db_path: str = DEFAULT_DB_PATH) -> sqlite3.Connection:
     return conn
 
 
-# Opens a connection to the persistent SQLite database (bht_demo.db), automatically seeding it if the file does not exist or if reset=True is requested.
-# Enables multiple scripts (test.py and modify_db.py) to share and mutate the same underlying state across runs.
 def get_connection(db_path: str = DEFAULT_DB_PATH, reset: bool = False) -> sqlite3.Connection:
-    """Connect to existing persistent DB, or seed it if missing/reset requested."""
+    """
+    Open a SQLite connection to the persistent database (`bht_demo.db`), automatically
+    calling `seed_database` if the database file does not exist or `reset=True` is passed.
+
+    Allows `test.py` and `modify_db.py` to operate on shared persistent state across runs.
+    """
     if reset or not os.path.exists(db_path):
         return seed_database(db_path)
     conn = sqlite3.connect(db_path)
@@ -122,10 +144,15 @@ def get_connection(db_path: str = DEFAULT_DB_PATH, reset: bool = False) -> sqlit
     return conn
 
 
-# Validates an incoming consumer session dictionary against zero_trust_defaults and persona rules—checking that the persona exists, MFA is verified, HIPAA training is current, the declared purpose is in allowed_purposes, a signed DUA is present if required, and county_code matches ^(ALL|[0-9]{2})$ without violating HOME_COUNTY_ONLY scope.
-# Acts as the fail-closed Policy Decision Point (PDP); if any check fails, it immediately returns False along with a specific denial reason before any SQL is generated.
 def evaluate_zero_trust(session: dict, policies: dict) -> tuple[bool, str, dict | None]:
-    """Fail-closed Zero-Trust Policy Decision Point (PDP)."""
+    """
+    Validate an incoming consumer session against `zero_trust_defaults` and persona rules:
+    verifies persona existence, MFA, HIPAA training, purpose authorization, signed DUA
+    (when required), and strict `county_code` format (`^(ALL|[0-9]{2})$`) and scope rules.
+
+    Acts as the fail-closed Policy Decision Point (PDP), rejecting unauthorized or
+    malformed requests before any SQL DDL is compiled.
+    """
     defaults = policies["zero_trust_defaults"]
     persona_name = session.get("persona")
     persona_cfg = policies["personas"].get(persona_name)
@@ -150,31 +177,35 @@ def evaluate_zero_trust(session: dict, policies: dict) -> tuple[bool, str, dict 
     return True, "GRANT: Zero-Trust posture and purpose verified", persona_cfg
 
 
-# Dynamically constructs a CREATE VIEW SQL DDL statement by combining column classifications from schema_catalog.yaml with the authorized persona's rules—validating identifiers against DDL SQL injection, applying CLEAR, TOKENIZE (client_id_token AS client_id), SUPPRESS (NULL AS <col>), or STRIP (omission), appending WHERE filters for jurisdiction (county_code) and consent (consent_status = 'ACTIVE', bypassed only for 42 CFR § 2.51 EMERGENCY_BREAK_GLASS), or switching to a GROUP BY ... HAVING COUNT(*) >= 11 aggregate query when aggregation_mode is AGGREGATE_ONLY.
-# Serves as the engine-portable policy compiler, translating declarative YAML rules into least-privilege SQL projections.
 def compile_view_sql(view_name: str, schema: dict, persona_cfg: dict, session: dict, min_cell: int) -> str:
-    """Compile YAML metadata + persona policy into a least-privilege SQL CREATE VIEW statement."""
+    """
+    Dynamically generate a least-privilege SQL `CREATE VIEW` DDL statement from
+    `schema_catalog.yaml` sensitivity tags and the authorized persona's ABAC policy.
+
+    Validates identifiers against DDL SQL injection, injects horizontal row filters for
+    county jurisdiction (`county_code`) and 42 CFR Part 2 consent (`consent_status = 'ACTIVE'`,
+    bypassed only for `EMERGENCY_BREAK_GLASS` under § 2.51), and applies vertical column
+    projections (`CLEAR`, `TOKENIZE`, `SUPPRESS`, `STRIP`) or `GROUP BY ... HAVING COUNT(*) >= 11`
+    small-cell aggregation.
+    """
     if not re.fullmatch(r"[a-zA-Z0-9_]+", view_name):
         raise ValueError(f"Unsafe view identifier rejected by SQL compiler: {view_name!r}")
 
     table_name = schema["dataset"]["name"]
     where_clauses = []
 
-    # 1. Jurisdictional row filter (strictly validated before DDL interpolation)
     if persona_cfg["jurisdiction_scope"] == "HOME_COUNTY_ONLY":
         county = str(session.get("county_code", ""))
         if not re.fullmatch(r"[0-9]{2}", county):
             raise ValueError(f"Unsafe county_code rejected by SQL compiler: {county!r}")
         where_clauses.append(f"county_code = '{county}'")
 
-    # 2. Record-level statutory consent filter (bypassed only for 42 CFR § 2.51 medical emergency)
     if persona_cfg["consent_policy"] == "ACTIVE_ONLY":
         if session.get("purpose") != "EMERGENCY_BREAK_GLASS":
             where_clauses.append("consent_status = 'ACTIVE'")
 
     where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
 
-    # 3. Aggregate-only rollup mode (for statewide program oversight with k >= 11 small-cell suppression)
     if persona_cfg.get("aggregation_mode") == "AGGREGATE_ONLY":
         return f"""
         CREATE VIEW {view_name} AS
@@ -188,13 +219,12 @@ def compile_view_sql(view_name: str, schema: dict, persona_cfg: dict, session: d
         HAVING COUNT(*) >= {int(min_cell)};
         """.strip()
 
-    # 4. Row-level column projection driven by classification tags
     col_rules = persona_cfg["column_rules"]
     projections = []
     for col in schema["columns"]:
         col_name = col["name"]
         if col_name == "client_id_token":
-            continue  # Internal surrogate column exposed via TOKENIZE rule on client_id
+            continue
 
         rule = col_rules.get(col["classification"], "SUPPRESS")
         if rule == "CLEAR":
@@ -216,10 +246,13 @@ def compile_view_sql(view_name: str, schema: dict, persona_cfg: dict, session: d
     """.strip()
 
 
-# Orchestrates a single consumer access request—calling evaluate_zero_trust, executing the compiled CREATE VIEW statement and querying its rows if granted, printing an aligned ASCII table preview to the console, and appending a structured JSON record (including timestamp, decision, reason, row count, and exact compiled SQL) to audit_log.jsonl.
-# Connects policy evaluation, ephemeral view enforcement, and immutable compliance logging into a single auditable execution flow.
 def run_access_request(conn: sqlite3.Connection, schema: dict, policies: dict, session: dict, audit_file: str):
-    """Evaluate a session request, compile its view if authorized, query results, and log audit event."""
+    """
+    Orchestrate an end-to-end consumer data access request: evaluate Zero-Trust posture via
+    `evaluate_zero_trust`, compile and materialize an ephemeral session view if authorized,
+    display an ASCII table preview, and append a structured JSON audit record (including
+    decision, reason, row count, and exact compiled SQL DDL) to `audit_log.jsonl`.
+    """
     granted, reason, persona_cfg = evaluate_zero_trust(session, policies)
     view_name = f"vw_{session['user_id']}_{session['persona']}"
     compiled_sql = None

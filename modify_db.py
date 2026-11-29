@@ -1,10 +1,14 @@
 import access_slice as a
 
 
-# Connects to bht_demo.db, reads the current consent_status for encounter ENC-005 (Elena Gomez), and flips it between REVOKED and ACTIVE.
-# Allows live demonstration of how downstream SQL views dynamically include or exclude a 42 CFR Part 2 record on the next session without modifying policies or code.
 def toggle_enc005_consent():
-    """Toggle ENC-005 consent_status between REVOKED and ACTIVE in bht_demo.db."""
+    """
+    Connect to `bht_demo.db`, inspect the current `consent_status` for encounter `ENC-005`
+    (Elena Gomez), and flip it between `REVOKED` and `ACTIVE`.
+
+    Enables live verification that downstream SQL views dynamically include or exclude a
+    42 CFR Part 2 record on subsequent access requests without code or policy changes.
+    """
     conn = a.get_connection(reset=False)
     cur = conn.cursor()
     row = cur.execute(
