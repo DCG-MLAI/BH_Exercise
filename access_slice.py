@@ -149,9 +149,10 @@ def compile_view_sql(view_name: str, schema: dict, persona_cfg: dict, session: d
         county = session.get("county_code", "NONE")
         where_clauses.append(f"county_code = '{county}'")
 
-    # 2. Record-level statutory consent filter
+    # 2. Record-level statutory consent filter (bypassed only for 42 CFR § 2.51 medical emergency)
     if persona_cfg["consent_policy"] == "ACTIVE_ONLY":
-        where_clauses.append("consent_status = 'ACTIVE'")
+        if session.get("purpose") != "EMERGENCY_BREAK_GLASS":
+            where_clauses.append("consent_status = 'ACTIVE'")
 
     where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
 

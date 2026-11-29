@@ -63,6 +63,22 @@ def run_all_tests():
                 "hipaa_trained": True,
                 "dua_signed": True,
         },
+        {
+            "user_id": "u_er_clinician",
+            "persona": "care_coordinator",
+            "purpose": "EMERGENCY_BREAK_GLASS",
+            "county_code": "56",
+            "mfa_verified": True,
+            "hipaa_trained": True,
+        },
+        {
+            "user_id": "u_ops_fake_emergency",
+            "persona": "county_outreach_ops",
+            "purpose": "EMERGENCY_BREAK_GLASS",
+            "county_code": "56",
+            "mfa_verified": True,
+            "hipaa_trained": True,
+        },
     
     ]
 
