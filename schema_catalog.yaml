@@ -15,7 +15,7 @@ columns:
   - name: county_code
     type: TEXT
     classification: INTERNAL
-    description: California 2-digit FIPS county code (e.g., 56 = Ventura, 19 = Los Angeles)
+    description: California 2-digit FIPS county code (56 = Ventura, 19 = Los Angeles)
   - name: service_date
     type: TEXT
     classification: INTERNAL
@@ -32,7 +32,7 @@ columns:
     type: TEXT
     classification: PII
     token_column: client_id_token
-    description: Source client identifier; replaced by salted HMAC surrogate when TOKENIZE is applied
+    description: Source client identifier; replaced by write-time HMAC surrogate when TOKENIZE is applied
   - name: client_id_token
     type: TEXT
     classification: INTERNAL

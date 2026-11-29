@@ -1,12 +1,12 @@
 # BH_Exercise: Declarative Zero-Trust Behavioral Health Data Slice
 
 ## What I built, and what I faked
-- **Built:** A metadata-driven Zero-Trust policy engine (`access_slice.py`) that decouples column sensitivity tags (`schema_catalog.yaml`) from consumer access rules (`access_policies.yaml`). It enforces a fail-closed Policy Decision Point (`evaluate_zero_trust`), compiles least-privilege ephemeral SQL views (`compile_view_sql`) with row-level county isolation (`county_code`), dynamic 42 CFR Part 2 consent gating (`consent_status = 'ACTIVE'`), `EMERGENCY_BREAK_GLASS` (§ 2.51) overrides, column transformations (`CLEAR`, `TOKENIZE`, `SUPPRESS`, `STRIP`), small-cell suppression (`HAVING COUNT(*) >= 11`), DDL SQL-injection regex validation, and an immutable `audit_log.jsonl` trail. Includes a multi-persona test suite (`test.py`) and a consent-state toggle utility (`modify_db.py`).
-- **Faked:** Replaced production cloud infrastructure with local SQLite (`bht_demo.db`) seeded with 15 synthetic encounters across Ventura (`56`) and Los Angeles (`19`) counties, mocked IdP/OIDC session claims as Python dictionaries, used a static byte salt (`SALT`) in place of AWS KMS, and wrote audit logs to a local `.jsonl` file rather than S3 Object Lock.
+- **Built:** A metadata-driven Zero-Trust ABAC engine (`access_slice.py`) decoupling column sensitivity tags (`schema_catalog.yaml`) from consumer access policies (`access_policies.yaml`). It enforces a fail-closed Policy Decision Point (`evaluate_zero_trust`), compiles least-privilege ephemeral SQL views (`compile_view_sql`) with county isolation (`county_code`), dynamic 42 CFR Part 2 consent gating (`consent_status = 'ACTIVE'`), `EMERGENCY_BREAK_GLASS` (§ 2.51) overrides, column projections (`CLEAR`, `TOKENIZE`, `SUPPRESS`, `STRIP`), small-cell suppression (`HAVING COUNT(*) >= 11`), DDL SQL-injection regex validation, and an immutable `audit_log.jsonl` trail. Includes an 8-session test suite (`test.py`) and a consent-state toggle utility (`modify_db.py`).
+- **Faked:** Replaced production cloud infrastructure with local SQLite (`bht_demo.db`) seeded with 15 synthetic encounters across Ventura (`56`) and Los Angeles (`19`) counties, mocked IdP/OIDC claims as Python dictionaries, used a static byte salt (`SALT`) in place of AWS KMS, and wrote audit logs to a local `.jsonl` file rather than S3 Object Lock.
 
 ## What I deliberately cut, and why
-- **Query-time PII hashing:** Replaced with write-time HMAC-SHA256 surrogate tokenization (`client_id_token`) during ingestion so downstream SQL views stay engine-portable and avoid per-query cryptographic CPU overhead.
-- **UI/API gateway & OAuth token parsing:** Cut to keep the exercise focused on policy compilation, data minimization, and SQL enforcement rather than web framework boilerplate.
+- **Query-time PII hashing:** Replaced with write-time HMAC-SHA256 surrogate tokenization (`client_id_token`) during ingestion so downstream SQL views remain engine-portable and avoid per-query cryptographic CPU overhead.
+- **UI/API gateway & OAuth token parsing:** Cut to keep the build focused on policy compilation, data minimization, and SQL enforcement rather than web framework boilerplate.
 - **Granular consent scopes (e.g., separate Part 2 counseling notes vs. TPO sharing):** Modeled binary `ACTIVE` vs. `REVOKED`/`NONE` consent to prove dynamic row exclusion cleanly within a compact dataset, deferring multi-scope consent registries to production.
 
 ## Three decisions I would take to an architecture review
@@ -25,8 +25,17 @@
 ## One thing I am probably wrong about
 - **Assuming SQL views are the right enforcement boundary for every consumer:** Dynamic SQL views work cleanly for BI and SQL analysts, but in year three, ML pipelines, FHIR APIs, and care-coordination apps will likely need attribute-based access control (ABAC) enforced lower at the storage/catalog layer (e.g., Lake Formation LF-Tags / Iceberg row-level filters) plus differential privacy or synthetic cohorts for statewide analytics where static `k >= 11` suppression is vulnerable to differencing attacks across overlapping time windows.
 
-
-
+Folder Structure
+BH_Exercise/
+├── schema_catalog.yaml      # Dataset metadata & sensitivity tags (INTERNAL, PII, PHI, 42_CFR_PART_2)
+├── access_policies.yaml     # Persona gates, allowed purposes, row predicates, column rules, k >= 11
+├── access_slice.py          # Zero-Trust PDP, DDL SQL view compiler, tokenizer, and JSONL audit logger
+├── test.py                  # 6-session verification harness (Ventura 56, LA 19, statewide oversight, denials)
+├── modify_db.py             # Utility toggling ENC-005 consent_status (REVOKED <-> ACTIVE)
+├── requirements.txt         # Pinned PyYAML dependency
+├── audit_log.jsonl          # Generated append-only decision and compiled DDL log
+├── README.md                # One-page architectural brief (below)
+└── ai_transcript.md         # Unedited prompt/session transcript
 
 
 
