@@ -251,7 +251,7 @@ def run_access_request(conn: sqlite3.Connection, schema: dict, policies: dict, s
     Orchestrate an end-to-end consumer data access request: evaluate Zero-Trust posture via
     `evaluate_zero_trust`, compile and materialize an ephemeral session view if authorized,
     display an ASCII table preview, and append a structured JSON audit record (including
-    decision, reason, row count, and exact compiled SQL DDL) to `audit_log.jsonl`.
+    use case, decision, reason, row count, and exact compiled SQL DDL) to `audit_log.jsonl`.
     """
     granted, reason, persona_cfg = evaluate_zero_trust(session, policies)
     view_name = f"vw_{session['user_id']}_{session['persona']}"
@@ -260,6 +260,8 @@ def run_access_request(conn: sqlite3.Connection, schema: dict, policies: dict, s
 
     print("\n" + "=" * 72)
     print(f"REQUEST | User: {session['user_id']} | Persona: {session['persona']} | Purpose: {session['purpose']} | CountyCode: {session['county_code']}")
+    if session.get("use_case"):
+        print(f"USE CASE| {session['use_case']}")
     print(f"DECISION| {reason}")
 
     if granted and persona_cfg:
@@ -277,6 +279,7 @@ def run_access_request(conn: sqlite3.Connection, schema: dict, policies: dict, s
     audit_entry = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "user_id": session.get("user_id"),
+        "use_case": session.get("use_case"),
         "persona": session.get("persona"),
         "purpose": session.get("purpose"),
         "county_code": session.get("county_code"),
