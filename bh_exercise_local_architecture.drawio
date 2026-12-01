@@ -1,0 +1,111 @@
+<mxfile host="65bd71144e">
+    <diagram id="bh-local-arch" name="BH_Exercise Local Prototype">
+        <mxGraphModel dx="916" dy="842" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="820" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#1B365D;" value="BH_Exercise: Declarative Zero-Trust ABAC Prototype (Local Execution Slice)" vertex="1">
+                    <mxGeometry height="35" width="900" x="30" y="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="subtitle" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontColor=#4A5568;" value="Decoupled YAML Metadata &amp; ABAC Policy -&gt; Fail-Closed PDP -&gt; Dynamic SQL View Compiler -&gt; Immutable JSONL Audit" vertex="1">
+                    <mxGeometry height="22" width="950" x="30" y="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="zone_config" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#EBF8FF;strokeColor=#2B6CB0;fontStyle=1;fontSize=13;rounded=1;arcSize=8;" value="1. Declarative Control Plane (YAML)" vertex="1">
+                    <mxGeometry height="330" width="320" x="30" y="95" as="geometry"/>
+                </mxCell>
+                <mxCell id="schema_yaml" parent="zone_config" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3182CE;align=left;spacingLeft=10;fontSize=12;" value="&lt;b&gt;schema_catalog.yaml&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;Dataset: bht_encounters&lt;br&gt;• INTERNAL (encounter_id, county_code, consent)&lt;br&gt;• PII (client_id -&gt; client_id_token, client_name)&lt;br&gt;• PHI (diagnosis_icd10, sud_treatment_flag)&lt;br&gt;• 42_CFR_PART_2 (sud_clinical_note)&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="125" width="280" x="20" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="policy_yaml" parent="zone_config" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3182CE;align=left;spacingLeft=10;fontSize=12;" value="&lt;b&gt;access_policies.yaml&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;• Zero-Trust Defaults (MFA, HIPAA, k &gt;= 11)&lt;br&gt;• Personas: care_coordinator, county_outreach_ops,&lt;br&gt;  program_oversight_analyst&lt;br&gt;• Horizontal: HOME_COUNTY_ONLY, ACTIVE_ONLY,&lt;br&gt;  EMERGENCY_BREAK_GLASS (§ 2.51)&lt;br&gt;• Vertical: CLEAR | TOKENIZE | SUPPRESS | STRIP&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="130" width="280" x="20" y="180" as="geometry"/>
+                </mxCell>
+                <mxCell id="zone_harness" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#F0FFF4;strokeColor=#2F855A;fontStyle=1;fontSize=13;rounded=1;arcSize=8;" value="2. Verification &amp; State Harness" vertex="1">
+                    <mxGeometry height="295" width="320" x="30" y="455" as="geometry"/>
+                </mxCell>
+                <mxCell id="test_py" parent="zone_harness" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#38A169;align=left;spacingLeft=10;fontSize=12;" value="&lt;b&gt;test.py (8 Consumer Sessions)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;• u_clinician_01 (GRANT: 11 active rows)&lt;br&gt;• u_ventura_ops (GRANT: 13 Ventura rows)&lt;br&gt;• u_la_ops (GRANT: 2 LA rows)&lt;br&gt;• u_state_analyst (GRANT: k &amp;gt;= 11 rollup)&lt;br&gt;• u_er_clinician (GRANT: § 2.51 15 rows)&lt;br&gt;• u_external_unverified (DENY: No DUA)&lt;br&gt;• u_ops_fake_emergency (DENY: Bad purpose)&lt;br&gt;• u_sqli_attacker (DENY: DDL SQLi blocked)&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="155" width="280" x="20" y="38" as="geometry"/>
+                </mxCell>
+                <mxCell id="modify_py" parent="zone_harness" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#38A169;align=left;spacingLeft=10;fontSize=12;" value="&lt;b&gt;modify_db.py (Consent State Toggle)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;Flips ENC-005 (Elena Gomez) consent_status&lt;br&gt;REVOKED &lt;-&gt; ACTIVE to prove live view update&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="70" width="280" x="20" y="208" as="geometry"/>
+                </mxCell>
+                <mxCell id="zone_engine" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#FAF5FF;strokeColor=#6B46C1;fontStyle=1;fontSize=13;rounded=1;arcSize=8;" value="3. ABAC Policy Decision &amp; Compilation Engine (access_slice.py)" vertex="1">
+                    <mxGeometry height="655" width="490" x="410" y="95" as="geometry"/>
+                </mxCell>
+                <mxCell id="ingest_tok" parent="zone_engine" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#805AD5;align=left;spacingLeft=10;fontSize=12;" value="&lt;b&gt;seed_database() + tokenize_pii()&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;Write-time salted HMAC-SHA256 surrogate key generation&lt;br&gt;CL-1001 -&gt; tok_a1b2c3d4e5f6 (stored in client_id_token)&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="75" width="440" x="25" y="42" as="geometry"/>
+                </mxCell>
+                <mxCell id="pdp_gate" parent="zone_engine" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF5F5;strokeColor=#C53030;align=left;spacingLeft=10;fontSize=12;" value="&lt;b&gt;evaluate_zero_trust() — Fail-Closed Policy Decision Point (PDP)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;1. Verify persona exists in access_policies.yaml&lt;br&gt;2. Enforce mfa_verified == True &amp;amp; hipaa_trained == True&lt;br&gt;3. Verify purpose in allowed_purposes &amp;amp; DUA signed (if required)&lt;br&gt;4. Regex validate county_code ^(ALL|[0-9]{2})$ &amp;amp; scope bounds&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="115" width="440" x="25" y="140" as="geometry"/>
+                </mxCell>
+                <mxCell id="sql_compiler" parent="zone_engine" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#805AD5;align=left;spacingLeft=10;fontSize=12;" value="&lt;b&gt;compile_view_sql() — Dynamic Least-Privilege DDL Compiler&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;• DDL Guard: re.fullmatch(r&quot;[a-zA-Z0-9_]+&quot;, view_name) &amp;amp; r&quot;[0-9]{2}&quot;&lt;br&gt;• Horizontal WHERE: county_code = &#39;56&#39; AND consent_status = &#39;ACTIVE&#39;&lt;br&gt;  (Consent filter bypassed only for verified EMERGENCY_BREAK_GLASS)&lt;br&gt;• Vertical SELECT: CLEAR | client_id_token AS client_id | NULL | OMIT&lt;br&gt;• Oversight Rollup: GROUP BY ... HAVING COUNT(*) &gt;= 11&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="145" width="440" x="25" y="285" as="geometry"/>
+                </mxCell>
+                <mxCell id="exec_render" parent="zone_engine" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#805AD5;align=left;spacingLeft=10;fontSize=12;" value="&lt;b&gt;run_access_request() &amp;amp; print_table()&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;• Materializes ephemeral view: CREATE VIEW vw_&amp;lt;user&amp;gt;_&amp;lt;persona&amp;gt;&lt;br&gt;• Queries governed view (never exposes raw base table)&lt;br&gt;•&amp;nbsp;Prints USE CASE header + 6-row ASCII preview table&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="95" width="440" x="25" y="455" as="geometry"/>
+                </mxCell>
+                <mxCell id="deny_badge" parent="zone_engine" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FED7D7;strokeColor=#C53030;fontStyle=1;fontSize=11;fontColor=#742A2A;" value="DENY Path: Immediate Fail-Closed Exit (0 Rows, No View Created) -&gt; Audit Log" vertex="1">
+                    <mxGeometry height="45" width="440" x="25" y="575" as="geometry"/>
+                </mxCell>
+                <mxCell id="zone_data" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#FFFAF0;strokeColor=#C05621;fontStyle=1;fontSize=13;rounded=1;arcSize=8;" value="4. Local Storage &amp; Compliance Audit" vertex="1">
+                    <mxGeometry height="655" width="400" x="960" y="95" as="geometry"/>
+                </mxCell>
+                <mxCell id="sqlite_db" parent="zone_data" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#FFFFFF;strokeColor=#DD6B20;align=left;spacingLeft=15;fontSize=12;" value="&lt;b&gt;bht_demo.db (SQLite Persistent Store)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;&lt;u&gt;Base Table: bht_encounters (15 Synthetic Rows)&lt;/u&gt;&lt;br&gt;• Ventura County (56): 13 encounters&lt;br&gt;• Los Angeles County (19): 2 encounters&lt;br&gt;• States: ACTIVE, REVOKED (ENC-005), NONE&lt;br&gt;&lt;br&gt;&lt;u&gt;Ephemeral Least-Privilege Views:&lt;/u&gt;&lt;br&gt;• vw_u_clinician_01_care_coordinator&lt;br&gt;• vw_u_county56_ops_county_outreach_ops&lt;br&gt;• vw_u_la_ops_county_outreach_ops&lt;br&gt;• vw_u_state_analyst_program_oversight_analyst&lt;br&gt;• vw_u_er_clinician_care_coordinator&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="285" width="350" x="25" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit_jsonl" parent="zone_data" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DD6B20;align=left;spacingLeft=12;fontSize=12;" value="&lt;b&gt;audit_log.jsonl (Immutable Append-Only Log)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;Records every GRANT &amp;amp; DENY decision:&lt;br&gt;• timestamp_utc &amp;amp; user_id&lt;br&gt;• persona, purpose, county_code&lt;br&gt;• decision (GRANT | DENY) &amp;amp; reason&lt;br&gt;• rows_returned&lt;br&gt;• compiled_view_sql (exact CREATE VIEW DDL)&lt;br&gt;• 42 CFR § 2.51 emergency disclosure accounting&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="245" width="350" x="25" y="370" as="geometry"/>
+                </mxCell>
+                <mxCell id="e1" edge="1" parent="1" source="schema_yaml" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#2B6CB0;" target="sql_compiler">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e2" edge="1" parent="1" source="policy_yaml" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#2B6CB0;" target="pdp_gate">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e3" edge="1" parent="1" source="test_py" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#2F855A;" target="pdp_gate">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e4" edge="1" parent="1" source="modify_py" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#2F855A;dashed=1;" target="sqlite_db">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="380" y="698"/>
+                            <mxPoint x="380" y="775"/>
+                            <mxPoint x="935" y="775"/>
+                            <mxPoint x="935" y="280"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e4_lbl" connectable="0" parent="e4" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=10;fontColor=#2F855A;fontStyle=1;" value="UPDATE consent_status" vertex="1">
+                    <mxGeometry relative="1" x="-0.1" as="geometry">
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e5" edge="1" parent="1" source="ingest_tok" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#805AD5;" target="sqlite_db">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e6" edge="1" parent="1" source="pdp_gate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#2F855A;fontStyle=1;fontColor=#2F855A;" target="sql_compiler" value="GRANT">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e7" edge="1" parent="1" source="pdp_gate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#C53030;fontStyle=1;fontColor=#C53030;" target="deny_badge" value="DENY">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="885" y="290"/>
+                            <mxPoint x="885" y="692"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e8" edge="1" parent="1" source="sql_compiler" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#805AD5;" target="exec_render">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e9" edge="1" parent="1" source="exec_render" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#DD6B20;fontStyle=1;" target="sqlite_db" value="DDL + SELECT">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e10" edge="1" parent="1" source="exec_render" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#DD6B20;" target="audit_jsonl">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e11" edge="1" parent="1" source="deny_badge" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#C53030;" target="audit_jsonl">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
