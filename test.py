@@ -31,7 +31,7 @@ def run_all_tests():
         },
         {
             "user_id": "u_ventura_ops",
-            "use_case": "county 56 only, all consent status, tokenized PII, SUPPESSED PHI"
+            "use_case": "county 56 only, all consent status, tokenized PII, SUPPESSED PHI",
             "persona": "county_outreach_ops",
             "purpose": "COUNTY_OPERATIONS",
             "county_code": "56",
