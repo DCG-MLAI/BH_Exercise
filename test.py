@@ -21,7 +21,7 @@ def run_all_tests():
     sessions = [
         {
             "user_id": "u_clinician_01",
-            "use_case": "Clinical care coordination (active Part 2 consent)",
+            "use_case": "all counties, part 2 consent, full PHI access",
             "persona": "care_coordinator",
             "purpose": "CARE_COORDINATION",
             "county_code": "56",
@@ -30,8 +30,8 @@ def run_all_tests():
             "dua_signed": True,
         },
         {
-            "user_id": "u_county56_ops",
-            "use_case": "Ventura County outreach ops (tokenized PII, masked PHI)",
+            "user_id": "u_ventura_ops",
+            "use_case": "county 56 only, all consent status, tokenized PII, SUPPESSED PHI"
             "persona": "county_outreach_ops",
             "purpose": "COUNTY_OPERATIONS",
             "county_code": "56",
@@ -41,7 +41,7 @@ def run_all_tests():
         },
         {
             "user_id": "u_la_ops",
-            "use_case": "LA County outreach ops (jurisdictional isolation)",
+            "use_case": "county 19 only, all consent status, tokenized PII, SUPPESSED PHI",
             "persona": "county_outreach_ops",
             "purpose": "COUNTY_OPERATIONS",
             "county_code": "19",
@@ -51,7 +51,7 @@ def run_all_tests():
         },
         {
             "user_id": "u_state_analyst",
-            "use_case": "Statewide program rollup (small-cell k >= 11)",
+            "use_case": "all counties, program rollup (small-cell k >= 11) -- LA/19 is excluded, no clinical columns",
             "persona": "program_oversight_analyst",
             "purpose": "PROGRAM_OVERSIGHT",
             "county_code": "ALL",
@@ -61,7 +61,7 @@ def run_all_tests():
         },
         {
             "user_id": "u_external_unverified",
-            "use_case": "External analyst blocked for missing signed DUA",
+            "use_case": "Same as u_state_analyst, but external analyst is blocked for missing signed DUA",
             "persona": "program_oversight_analyst",
             "purpose": "PROGRAM_OVERSIGHT",
             "county_code": "ALL",
@@ -71,7 +71,7 @@ def run_all_tests():
         },
         {
             "user_id": "u_er_clinician",
-            "use_case": "Emergency break-the-glass override (42 CFR § 2.51)",
+            "use_case": "all counties, Emergency break-the-glass override (42 CFR § 2.51) to see PHI despite missing consent",
             "persona": "care_coordinator",
             "purpose": "EMERGENCY_BREAK_GLASS",
             "county_code": "56",

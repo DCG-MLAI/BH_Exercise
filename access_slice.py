@@ -259,9 +259,8 @@ def run_access_request(conn: sqlite3.Connection, schema: dict, policies: dict, s
     row_count = 0
 
     print("\n" + "=" * 72)
-    print(f"REQUEST | User: {session['user_id']} | Persona: {session['persona']} | Purpose: {session['purpose']} | CountyCode: {session['county_code']}")
-    if session.get("use_case"):
-        print(f"USE CASE| {session['use_case']}")
+    print(f"USE CASE| {session['use_case']} | User_id: {session['user_id']}")
+    print(f"REQUEST | Persona: {session['persona']} | Purpose: {session['purpose']} | CountyCode: {session['county_code']}")
     print(f"DECISION| {reason}")
 
     if granted and persona_cfg:
@@ -274,7 +273,7 @@ def run_access_request(conn: sqlite3.Connection, schema: dict, policies: dict, s
         row_count = len(rows)
 
         print(f"ROWS    | Returned {row_count} governed record(s) from {view_name}:\n")
-        print_table(rows, max_rows=5)
+        print_table(rows, max_rows=6)
 
     audit_entry = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
