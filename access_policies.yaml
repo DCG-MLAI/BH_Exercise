@@ -1,16 +1,14 @@
-zero_trust_defaults:
-  require_mfa: true
-  require_hipaa_training: true
-  min_small_cell_threshold: 11
-
 personas:
   care_coordinator:
     description: "Direct clinical care coordinator managing consented client treatment"
     allowed_purposes:
       - CARE_COORDINATION
       - EMERGENCY_BREAK_GLASS
+    consent_override_purposes:
+      - EMERGENCY_BREAK_GLASS
     jurisdiction_scope: ALL_COUNTIES
-    consent_policy: ACTIVE_ONLY
+    allowed_consent_statuses:
+      - ACTIVE
     require_dua: false
     column_rules:
       INTERNAL: CLEAR
@@ -22,8 +20,12 @@ personas:
     description: "County behavioral health operations analyst tracking local outreach outcomes"
     allowed_purposes:
       - COUNTY_OPERATIONS
+    consent_override_purposes: []
     jurisdiction_scope: HOME_COUNTY_ONLY
-    consent_policy: ALL
+    allowed_consent_statuses:
+      - ACTIVE
+      - REVOKED
+      - NONE
     require_dua: false
     column_rules:
       INTERNAL: CLEAR
@@ -35,8 +37,12 @@ personas:
     description: "Statewide DHCS or external research analyst evaluating program rollups"
     allowed_purposes:
       - PROGRAM_OVERSIGHT
+    consent_override_purposes: []
     jurisdiction_scope: ALL_COUNTIES
-    consent_policy: ALL
+    allowed_consent_statuses:
+      - ACTIVE
+      - REVOKED
+      - NONE
     require_dua: true
     aggregation_mode: AGGREGATE_ONLY
     column_rules:

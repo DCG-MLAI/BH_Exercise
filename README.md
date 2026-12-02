@@ -6,10 +6,15 @@
 2. Vertical PII treatment (`CLEAR`, `TOKENIZE`, `SUPPRESS`, `STRIP`), and small-cell suppression (`HAVING COUNT(*) >= 11`) for summarization.  
 3. `EMERGENCY_BREAK_GLASS` (§ 2.51) overrides, DDL SQL-injection regex validation, and an immutable `audit_log.jsonl` logging. 
 
-For testing, I included a multi-use case verification harness (`test.py`) and a consent-state toggle utility (`modify_db.py`) to illustrate changes in consent on results. 
+For testing, I included a multi-use Scase verification harness (`test.py`) and a consent-state toggle utility (`modify_db.py`) to illustrate changes in consent on results. 
 *Please see the bh_exercies_local_archiecture.drawio illustration and architecture.md details for more information.*
 
-- **Faked:** Replaced production cloud infrastructure with unencrypted local SQLite (`bht_demo.db`) seeded with 15 synthetic encounters across Ventura (`56`) and Los Angeles (`19`) counties, mocked IdP/OIDC authentication claims as self-asserted Python dictionaries, used a static byte salt (`SALT`) in place of AWS KMS envelope keys, and wrote audit logs to a local `.jsonl` file rather than S3 Object Lock.  
+- **Faked:** 
+1. Replaced production cloud infrastructure with unencrypted local SQLite (`bht_demo.db`) 
+2. Seeded with 15 synthetic encounters across Ventura (`56`) and Los Angeles (`19`) counties
+3. Mocked IdP/OIDC authentication claims as self-asserted Python dictionaries
+4. Used a static byte salt (`SALT`) in place of AWS KMS envelope keys
+5. Wrote audit logs to a local `.jsonl` file rather than S3 Object Lock.  
 
 ## What I deliberately cut, and why
 - **Identity Provider (IdP) authentication & OAuth token verification:** Stubbed session claims as Python dictionaries to focus the one-hour build on policy compilation, data minimization, and SQL enforcement rather than OIDC middleware boilerplate.
