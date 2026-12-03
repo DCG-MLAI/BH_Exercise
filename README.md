@@ -1,9 +1,9 @@
 # BH_Exercise: Declarative Zero-Trust Behavioral Health Data Slice
 
 ## What I built, and what I faked
-- **Built:** Metadata-driven Zero-Trust ABAC engine which decouples column sensitivity tags (`schema_catalog.yaml`) from consumer access rules (`access_policies.yaml`). The engine first enforces a fail-closed Policy Decision Point (`evaluate_zero_trust`), and then if permitted, dynamically compiles least-privilege ephemeral SQL views (`access_slice.py`/`compile_view_sql`) with 
-1. Horizontal county isolation (`county_code`) and 42 CFR Part 2 consent gating (`consent_status = 'ACTIVE'`), 
-2. Vertical PII treatment (`CLEAR`, `TOKENIZE`, `SUPPRESS`, `STRIP`), and small-cell suppression (`HAVING COUNT(*) >= 11`) for summarization.  
+- **Built:** Modular, metadata-driven Zero-Trust ABAC engine which decouples column sensitivity tags (`schema_catalog.yaml`) from consumer access rules (`access_policies.yaml`). The engine first enforces a fail-closed Policy Decision Point (`evaluate_zero_trust`), and then if permitted, dynamically compiles least-privilege ephemeral SQL views (`access_slice.py`/`compile_view_sql`) with 
+1. Horizontal county isolation (`county_code`) and 42 CFR Part 2 consent gating (`consent_status = 'ACTIVE'`).
+2. Vertical separate PII & PHI treatment (`CLEAR`, `TOKENIZE`, `SUPPRESS`, `STRIP`), and small-volume SIMM 5310-C suppression (`HAVING COUNT(*) >= 11`) for summarization.  
 3. `EMERGENCY_BREAK_GLASS` (§ 2.51) overrides, DDL SQL-injection regex validation, and an immutable `audit_log.jsonl` logging. 
 
 For testing, I included a multi-use Scase verification harness (`test.py`) and a consent-state toggle utility (`modify_db.py`) to illustrate changes in consent on results. 
@@ -12,7 +12,7 @@ For testing, I included a multi-use Scase verification harness (`test.py`) and a
 - **Faked:** 
 1. Replaced production cloud infrastructure with unencrypted local SQLite (`bht_demo.db`) 
 2. Seeded with 15 synthetic encounters across Ventura (`56`) and Los Angeles (`19`) counties
-3. Mocked IdP/OIDC authentication claims as self-asserted Python dictionaries
+3. Mocked IdP/OIDC authentication 
 4. Used a static byte salt (`SALT`) in place of AWS KMS envelope keys
 5. Wrote audit logs to a local `.jsonl` file rather than S3 Object Lock.  
 
@@ -20,6 +20,7 @@ For testing, I included a multi-use Scase verification harness (`test.py`) and a
 - **Identity Provider (IdP) authentication & OAuth token verification:** Stubbed session claims as Python dictionaries to focus the one-hour build on policy compilation, data minimization, and SQL enforcement rather than OIDC middleware boilerplate.
 - **At-rest KMS encryption & key rotation:** Deferred AWS KMS envelope encryption and key-version rotation (`token_key_version`) to production so the local prototype runs zero-dependency on SQLite.
 - **Granular consent scopes (e.g., separate Part 2 counseling notes vs. TPO sharing):** Modeled binary `ACTIVE` vs. `REVOKED`/`NONE` consent to demonstrate dynamic row exclusion cleanly within a compact dataset, deferring multi-scope consent registries to production.
+- **ICD-n Dictionaries:** Labeled dx codes as SUD using a sud_treatment_flag to remove cross version complexity.
 
 ## Three decisions I would take to an architecture review 
 1. **Design Principles:**  
