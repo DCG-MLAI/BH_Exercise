@@ -200,18 +200,11 @@ def compile_view_sql(view_name: str, schema: dict, persona_cfg: dict, session: d
             raise ValueError(f"Unsafe county_code rejected by SQL compiler: {county!r}")
         where_clauses.append(f"county_code = '{county}'")
 
-    override_purposes = persona_cfg.get("consent_override_purposes", [])
-    if session.get("purpose") not in override_purposes:
-        allowed_statuses = persona_cfg.get("allowed_consent_statuses")
-        if not allowed_statuses or not isinstance(allowed_statuses, list):
-            raise ValueError("Fail-closed: allowed_consent_statuses missing or empty in policy")
+    if persona_cfg["consent_policy"] == "ACTIVE_ONLY":
+        if session.get("purpose") != "EMERGENCY_BREAK_GLASS":
+            where_clauses.append("consent_status = 'ACTIVE'")
 
-        for status in allowed_statuses:
-            if not re.fullmatch(r"[A-Z_]+", str(status)):
-                raise ValueError(f"Unsafe consent_status token rejected by SQL compiler: {status!r}")
-
-        quoted_statuses = ", ".join(f"'{s}'" for s in allowed_statuses)
-        where_clauses.append(f"consent_status IN ({quoted_statuses})")
+    where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
 
     if persona_cfg.get("aggregation_mode") == "AGGREGATE_ONLY":
         return f"""
